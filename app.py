@@ -47,7 +47,6 @@ def generate_random_code(length):
 # 2. LOJIK ANALIZ TEKNIK AVANSE (BACKEND)
 # ==========================================
 def kalkile_siyal_teknik():
-    # Simulation kalkil endikatè avanse (RSI, EMA, Bollinger) pou ranfòse siksè siyal la
     rsi_valè = random.randint(22, 78)
     ema_tandans = random.choice(["UP", "DOWN"])
     
@@ -260,7 +259,6 @@ HTML_SIGNALS = """
             let p1 = pairs[idx1];
             let p2 = pairs[idx2];
 
-            // Itilize yon lojik determinis ki baze sou kalkil avanse pou kenbe menm ritm lan
             let act1 = (seed % 2 === 0) ? "BUY (ANAUT)" : "SELL (ANBA)";
             let act2 = (seed % 3 === 0) ? "SELL (ANBA)" : "BUY (ANAUT)";
 
@@ -468,7 +466,6 @@ def signals():
 
 @app.route('/api/advanced-signal')
 def api_advanced_signal():
-    # Route adisyonèl ki ka itilize pou voye rezilta analiz avanse sou fòma JSON si ou ta vle l konekte ak JavaScript la
     return jsonify(kalkile_siyal_teknik())
 
 @app.route('/admin', methods=['GET'])
@@ -500,18 +497,16 @@ def admin_generate():
     else:
         new_code = generate_random_code(8)
 
-    conn = get_db_change_connection = get_db_connection()
-    c = get_db_connection().cursor()
+    # Koreksyon fèt la: Sèvi ak yon sèl koneksyon pou execute ak commit kòrèkteman
+    conn = get_db_connection()
+    c = conn.cursor()
     c.execute("INSERT INTO access_codes (code, days, status) VALUES (%s, %s, 'unused')", (new_code, plan_days))
-    get_db_connection().commit() # n ap itilize koneksyon kòrèk la
+    conn.commit()
     
-    # Nou itilize koneksyon fre pou query lis la
-    conn_list = get_db_connection()
-    c_list = conn_list.cursor()
-    c_list.execute("SELECT code, days, status, used_by_email, activation_date, expiration_date FROM access_codes ORDER BY ctid DESC")
-    codes = c_list.fetchall()
-    c_list.close()
-    conn_list.close()
+    c.execute("SELECT code, days, status, used_by_email, activation_date, expiration_date FROM access_codes ORDER BY ctid DESC")
+    codes = c.fetchall()
+    c.close()
+    conn.close()
 
     return render_template_string(HTML_ADMIN, codes=codes, new_code=new_code, plan_days=plan_days)
 
